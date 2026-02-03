@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para ti 💙</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: black;
+    font-family: 'Pacifico', cursive;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* palabras al tocar */
+.word {
+    position: absolute;
+    z-index: 5;
+    font-size: 1.35rem;
+    max-width: 80%;
+    text-align: center;
+    opacity: 0;
+    animation: wordLife 4s ease forwards;
+    text-shadow: 0 0 12px currentColor;
+}
+
+@keyframes wordLife {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+    15%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    75%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* cuidate viajando */
+.fly-word {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+    font-size: 1.4rem;
+    color: #ccefff;
+    text-shadow: 0 0 18px rgba(204,239,255,1);
+    pointer-events: none;
+    opacity: 0;
+    animation: glow 3s ease-in-out infinite;
+}
+
+@keyframes glow {
+    0%   { text-shadow: 0 0 10px rgba(204,239,255,0.6); }
+    50%  { text-shadow: 0 0 18px rgba(204,239,255,1); }
+    100% { text-shadow: 0 0 10px rgba(204,239,255,0.6); }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="space"></canvas>
+
+<script>
+/* ===== CANVAS ===== */
+const canvas = document.getElementById("space");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+/* ===== ESTRELLAS ===== */
+const stars = [];
+const STAR_COUNT = 140;
+
+for (let i = 0; i < STAR_COUNT; i++) {
+    stars.push({
+        x: Math.random() * canvas.width - canvas.width / 2,
+        y: Math.random() * canvas.height - canvas.height / 2,
+        z: Math.random() * canvas.width
+    });
+}
+
+function animateStars() {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (let s of stars) {
+        s.z -= 2;
+
+        if (s.z <= 0) {
+            s.z = canvas.width;
+            s.x = Math.random() * canvas.width - canvas.width / 2;
+            s.y = Math.random() * canvas.height - canvas.height / 2;
+        }
+
+        const k = 120 / s.z;
+        const px = s.x * k + canvas.width / 2;
+        const py = s.y * k + canvas.height / 2;
+
+        if (px >= 0 && px <= canvas.width && py >= 0 && py <= canvas.height) {
+            const size = (1 - s.z / canvas.width) * 2;
+            ctx.fillStyle = "rgba(255,255,255,0.8)";
+            ctx.fillRect(px, py, size, size);
+        }
+    }
+    requestAnimationFrame(animateStars);
+}
+animateStars();
+
+/* ===== PALABRAS AL TOCAR ===== */
+const messages = [
+    { text: "🩵 Eres el mejor", color: "#9bdcff" },
+    { text: "✨ Me encanta como eres", color: "#d6c1ff" },
+    { text: "🥰 Ten un lindo día", color: "#ffb7d5" },
+    { text: "🍽️ Come bien jeje", color: "#a8ffd8" }
+];
+
+let msgIndex = 0;
+
+function showWord() {
+    if (msgIndex >= messages.length) return;
+
+    const w = document.createElement("div");
+    w.className = "word";
+    w.innerHTML = messages[msgIndex].text;
+    w.style.color = messages[msgIndex].color;
+
+    const x = Math.random() * 40 + 30;
+    const y = Math.random() * 40 + 30;
+
+    w.style.left = x + "%";
+    w.style.top = y + "%";
+
+    document.body.appendChild(w);
+
+    setTimeout(() => {
+        w.remove();
+    }, 4000);
+
+    msgIndex++;
+}
+
+document.addEventListener("touchstart", e => {
+    e.preventDefault();
+    showWord();
+}, { passive: false });
+
+document.addEventListener("click", showWord);
+
+/* ===== CUIDATE VIAJANDO ===== */
+const flying = [];
+
+function createFlyWord() {
+    const el = document.createElement("div");
+    el.className = "fly-word";
+    el.innerHTML = "Cuídate 💙";
+    document.body.appendChild(el);
+
+    flying.push({
+        el,
+        x: (Math.random() - 0.5) * 120,
+        y: (Math.random() - 0.5) * 120,
+        z: canvas.width,
+        life: 0
+    });
+}
+
+setInterval(createFlyWord, 2500); // lento
+
+function animateFly() {
+    for (let f of flying) {
+        f.z -= 1.4;
+        f.life += 1;
+
+        if (f.z <= 0 || f.life > 600) {
+            f.el.remove();
+            flying.splice(flying.indexOf(f), 1);
+            continue;
+        }
+
+        const k = 120 / f.z;
+        const px = f.x * k + canvas.width / 2;
+        const py = f.y * k + canvas.height / 2;
+        const scale = 0.7 + (1 - f.z / canvas.width);
+
+        f.el.style.transform =
+            `translate(${px}px, ${py}px) scale(${scale})`;
+        f.el.style.opacity = Math.min(1, f.life / 60);
+    }
+    requestAnimationFrame(animateFly);
+}
+animateFly();
+</script>
+
+</body>
+</html>
